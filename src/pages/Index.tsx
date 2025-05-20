@@ -74,7 +74,7 @@ const GameContent = () => {
           <GameGrid onCellClick={handleCellClick} />
         </div>
         
-        <div className="w-80 border-l border-game-neutral flex flex-col">
+        <div className="w-96 border-l border-game-neutral flex flex-col">
           <div className="flex-1 overflow-auto">
             <GameControls />
           </div>
