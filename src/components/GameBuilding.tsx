@@ -10,14 +10,8 @@ interface GameBuildingProps {
 const GameBuilding: React.FC<GameBuildingProps> = ({ building, isVisible }) => {
   const { type, faction, selected, health, maxHealth, constructionProgress, position, size } = building;
   
-  // Only render the building when this cell is the top-left origin of the building
-  if (position.x !== building.position.x || position.y !== building.position.y) {
-    return null;
-  }
-  
   // Base classes
   let buildingClasses = 'absolute z-10';
-  buildingClasses += ` w-[${size.width * 100}%] h-[${size.height * 100}%]`;
   
   // Add faction-specific colors
   const factionColor = faction === 'alpha' ? 'border-game-accent bg-game-accent bg-opacity-30' : 'border-red-500 bg-red-500 bg-opacity-30';
@@ -54,15 +48,12 @@ const GameBuilding: React.FC<GameBuildingProps> = ({ building, isVisible }) => {
       buildingClasses += ' border';
   }
 
-  // The size styles need to be applied directly since they're dynamic
+  // Calculate absolute positioning based on percentage of game board
   const sizeStyles = {
-    width: `${size.width * 100}%`,
-    height: `${size.height * 100}%`,
-    left: '0',
-    top: '0',
-    transform: 'translate(-0%, -0%)',
-    gridColumn: `span ${size.width}`,
-    gridRow: `span ${size.height}`
+    width: `${size.width * (100 / 30)}%`,
+    height: `${size.height * (100 / 30)}%`,
+    left: `${position.x * (100 / 30)}%`,
+    top: `${position.y * (100 / 30)}%`,
   };
   
   return (

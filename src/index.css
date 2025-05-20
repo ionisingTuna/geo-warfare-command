@@ -56,16 +56,12 @@
   }
 }
 
-.game-grid {
-  display: grid;
+.grid-cols-30 {
   grid-template-columns: repeat(30, 1fr);
-  grid-template-rows: repeat(30, 1fr);
-  gap: 1px;
 }
 
-.game-cell {
-  aspect-ratio: 1;
-  transition: all 0.2s ease;
+.grid-rows-30 {
+  grid-template-rows: repeat(30, 1fr);
 }
 
 .fog-of-war {

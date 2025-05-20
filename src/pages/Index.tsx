@@ -21,9 +21,14 @@ const GameContent = () => {
   const handleCellClick = (position: { x: number; y: number }) => {
     if (!gameState) return;
     
-    // Check if there's a unit at this position
+    // Check if there's a unit at this position (with some tolerance for free placement)
     const unitAtPosition = gameState.units.find(
-      unit => unit.position.x === position.x && unit.position.y === position.y
+      unit => {
+        const dx = unit.position.x - position.x;
+        const dy = unit.position.y - position.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        return distance < 0.5; // Half a unit size tolerance
+      }
     );
     
     // If there's a selected unit already

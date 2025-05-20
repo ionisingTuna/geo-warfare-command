@@ -9,10 +9,10 @@ interface GameUnitProps {
 }
 
 const GameUnit: React.FC<GameUnitProps> = ({ unit, isVisible }) => {
-  const { type, faction, selected, moving, attacking, health, maxHealth } = unit;
+  const { type, faction, selected, moving, attacking, health, maxHealth, position } = unit;
 
   // Base classes
-  let unitClasses = 'absolute inset-0 flex items-center justify-center z-10';
+  let unitClasses = 'absolute z-20 flex items-center justify-center';
   
   // Add faction-specific colors
   const factionColor = faction === 'alpha' ? 'bg-game-accent' : 'bg-red-500';
@@ -39,6 +39,14 @@ const GameUnit: React.FC<GameUnitProps> = ({ unit, isVisible }) => {
   
   // Get the shape based on unit type and faction
   const shape = getUnitShape(type, faction);
+  
+  // Calculate absolute positioning
+  const sizeStyles = {
+    width: `${100 / 30}%`,
+    height: `${100 / 30}%`,
+    left: `${position.x * (100 / 30)}%`,
+    top: `${position.y * (100 / 30)}%`,
+  };
   
   const renderShape = () => {
     switch (shape) {
@@ -73,7 +81,7 @@ const GameUnit: React.FC<GameUnitProps> = ({ unit, isVisible }) => {
   };
   
   return (
-    <div className={unitClasses}>
+    <div className={unitClasses} style={sizeStyles}>
       {renderShape()}
       
       {/* Health bar */}

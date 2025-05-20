@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { useGame } from '@/contexts/GameContext';
-import { Position, GameCell, Unit, Building } from '@/types/game';
+import { Position } from '@/types/game';
 import GameUnit from './GameUnit';
 import GameBuilding from './GameBuilding';
 import GameTerrain from './GameTerrain';
@@ -17,14 +17,22 @@ const GameGrid: React.FC<GameGridProps> = ({ onCellClick }) => {
     return null;
   }
 
-  const { grid, units, buildings } = gameState;
+  const { units, buildings } = gameState;
 
-  const handleCellClick = (position: Position) => {
+  const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!gameState) return;
+    
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.floor((e.clientX - rect.left) / rect.width * 30);
+    const y = Math.floor((e.clientY - rect.top) / rect.height * 30);
     
     // Check if there's a unit at this position
     const unitAtPosition = units.find(
-      unit => unit.position.x === position.x && unit.position.y === position.y
+      unit => {
+        const unitX = Math.floor(unit.position.x);
+        const unitY = Math.floor(unit.position.y);
+        return unitX === x && unitY === y;
+      }
     );
     
     // Check if a unit is selected
@@ -40,60 +48,67 @@ const GameGrid: React.FC<GameGridProps> = ({ onCellClick }) => {
     }
     
     // Forward the click to the parent handler for default behavior
-    onCellClick(position);
+    onCellClick({ 
+      x: (e.clientX - rect.left) / rect.width * 30,
+      y: (e.clientY - rect.top) / rect.height * 30
+    });
   };
 
   return (
-    <div className="w-full h-full bg-game-dark overflow-hidden">
-      <div className="game-grid w-full h-full">
-        {grid.map((row, y) => 
-          row.map((cell, x) => (
-            <div 
-              key={`${x}-${y}`} 
-              className={`game-cell relative ${
-                !cell.visible && !cell.explored ? 'fog-of-war' : 
-                !cell.visible && cell.explored ? 'semi-fog' : ''
-              }`}
-              onClick={() => handleCellClick({ x, y })}
-            >
-              <GameTerrain cell={cell} />
-              
-              {/* Render buildings that occupy this cell */}
-              {buildings
-                .filter(building => 
-                  x >= building.position.x && 
-                  x < building.position.x + building.size.width &&
-                  y >= building.position.y && 
-                  y < building.position.y + building.size.height &&
-                  (cell.visible || cell.explored)
-                )
-                .map(building => (
-                  <GameBuilding 
-                    key={building.id} 
-                    building={building} 
-                    isVisible={cell.visible} 
-                  />
-                ))
-              }
-              
-              {/* Render units on this cell */}
-              {units
-                .filter(unit => 
-                  unit.position.x === x && 
-                  unit.position.y === y &&
-                  (cell.visible || cell.explored)
-                )
-                .map(unit => (
-                  <GameUnit 
-                    key={unit.id} 
-                    unit={unit} 
-                    isVisible={cell.visible} 
-                  />
-                ))
-              }
-            </div>
-          ))
-        )}
+    <div 
+      className="w-full h-full bg-game-dark overflow-hidden relative"
+      onClick={handleClick}
+    >
+      <div className="absolute inset-0">
+        {/* Visual terrain background */}
+        <div className="w-full h-full grid grid-cols-30 grid-rows-30">
+          {gameState.grid.map((row, y) => 
+            row.map((cell, x) => (
+              <GameTerrain 
+                key={`${x}-${y}`} 
+                cell={cell} 
+                className={`${
+                  !cell.visible && !cell.explored ? 'fog-of-war' : 
+                  !cell.visible && cell.explored ? 'semi-fog' : ''
+                }`}
+              />
+            ))
+          )}
+        </div>
+
+        {/* Buildings with absolute positioning */}
+        {buildings.map(building => {
+          const cellVisible = gameState.grid[Math.floor(building.position.y)]?.[Math.floor(building.position.x)]?.visible;
+          const cellExplored = gameState.grid[Math.floor(building.position.y)]?.[Math.floor(building.position.x)]?.explored;
+          
+          if (!cellVisible && !cellExplored) return null;
+          
+          return (
+            <GameBuilding 
+              key={building.id} 
+              building={building} 
+              isVisible={!!cellVisible}
+            />
+          );
+        })}
+          
+        {/* Units with absolute positioning */}
+        {units.map(unit => {
+          const cellY = Math.floor(unit.position.y);
+          const cellX = Math.floor(unit.position.x);
+          const cellVisible = gameState.grid[cellY]?.[cellX]?.visible;
+          const cellExplored = gameState.grid[cellY]?.[cellX]?.explored;
+          
+          if (!cellVisible && !cellExplored) return null;
+          
+          return (
+            <GameUnit 
+              key={unit.id} 
+              unit={unit} 
+              isVisible={!!cellVisible}
+            />
+          );
+        })}
       </div>
     </div>
   );
