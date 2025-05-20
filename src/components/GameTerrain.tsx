@@ -4,9 +4,10 @@ import { GameCell } from '@/types/game';
 
 interface GameTerrainProps {
   cell: GameCell;
+  className?: string; // Added className as an optional prop
 }
 
-const GameTerrain: React.FC<GameTerrainProps> = ({ cell }) => {
+const GameTerrain: React.FC<GameTerrainProps> = ({ cell, className = '' }) => {
   const { type, resource, visible, explored } = cell;
 
   if (!visible && !explored) {
@@ -37,6 +38,11 @@ const GameTerrain: React.FC<GameTerrainProps> = ({ cell }) => {
   // If explored but not visible, make it darker
   if (!visible && explored) {
     terrainClasses += ' opacity-50';
+  }
+
+  // Add any custom classes passed as props
+  if (className) {
+    terrainClasses += ` ${className}`;
   }
 
   return (
