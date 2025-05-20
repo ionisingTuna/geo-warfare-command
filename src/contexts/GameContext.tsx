@@ -1,6 +1,6 @@
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { GameState, Position, Unit, Building, FactionType } from '@/types/game';
+import { GameState, Position, Unit, Building, FactionType, GameCell } from '@/types/game';
 import { generateInitialGameState } from '@/utils/gameUtils';
 
 interface GameContextType {

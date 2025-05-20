@@ -1,7 +1,6 @@
-
 import React from 'react';
 import { useGame } from '@/contexts/GameContext';
-import { Building, Tower, MapPin, Users, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Building, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, MapPin, Users, Power } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
@@ -106,7 +105,7 @@ const GameControls: React.FC = () => {
               className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
               onClick={() => handleBuildButtonClick('Factory')}
             >
-              <Factory size={16} />
+              <Building size={16} />
               <span>Factory</span>
             </Button>
             <Button 
@@ -114,7 +113,7 @@ const GameControls: React.FC = () => {
               className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
               onClick={() => handleBuildButtonClick('Tower')}
             >
-              <Tower size={16} />
+              <Power size={16} />
               <span>Tower</span>
             </Button>
             <Button 
@@ -122,7 +121,7 @@ const GameControls: React.FC = () => {
               className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
               onClick={() => handleBuildButtonClick('Power Plant')}
             >
-              <Tower size={16} />
+              <Power size={16} />
               <span>Power</span>
             </Button>
           </div>
@@ -147,7 +146,7 @@ const GameControls: React.FC = () => {
               className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
               onClick={() => handleActionButtonClick('Attack')}
             >
-              <Tower size={16} />
+              <Power size={16} />
               <span>Attack</span>
             </Button>
             {selectedUnits[0].type === 'worker' && (
