@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Unit } from '@/types/game';
-import { getUnitShape } from '@/utils/gameUtils';
+import { Tank, Worker, Sword, Helicopter } from 'lucide-react';
 
 interface GameUnitProps {
   unit: Unit;
@@ -15,7 +15,8 @@ const GameUnit: React.FC<GameUnitProps> = ({ unit, isVisible }) => {
   let unitClasses = 'absolute z-20 flex items-center justify-center';
   
   // Add faction-specific colors
-  const factionColor = faction === 'alpha' ? 'bg-game-accent' : 'bg-red-500';
+  const factionColor = faction === 'alpha' ? 'text-game-accent' : 'text-red-500';
+  const factionBgColor = faction === 'alpha' ? 'bg-game-accent bg-opacity-20' : 'bg-red-500 bg-opacity-20';
   
   // Add selection indicator
   if (selected) {
@@ -37,9 +38,6 @@ const GameUnit: React.FC<GameUnitProps> = ({ unit, isVisible }) => {
     unitClasses += ' opacity-60';
   }
   
-  // Get the shape based on unit type and faction
-  const shape = getUnitShape(type, faction);
-  
   // Calculate absolute positioning
   const sizeStyles = {
     width: `${100 / 30}%`,
@@ -48,41 +46,27 @@ const GameUnit: React.FC<GameUnitProps> = ({ unit, isVisible }) => {
     top: `${position.y * (100 / 30)}%`,
   };
   
-  const renderShape = () => {
-    switch (shape) {
-      case 'triangle':
-        return (
-          <div className={`w-2/3 h-2/3 ${factionColor} transform rotate-0`} 
-               style={{ clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)' }}>
-          </div>
-        );
-      case 'square':
-        return <div className={`w-2/3 h-2/3 ${factionColor}`}></div>;
-      case 'diamond':
-        return (
-          <div className={`w-2/3 h-2/3 ${factionColor} transform rotate-45`}>
-          </div>
-        );
-      case 'hexagon':
-        return (
-          <div className={`w-5/6 h-5/6 ${factionColor}`} 
-               style={{ clipPath: 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)' }}>
-          </div>
-        );
-      case 'octagon':
-        return (
-          <div className={`w-5/6 h-5/6 ${factionColor}`} 
-               style={{ clipPath: 'polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)' }}>
-          </div>
-        );
+  const renderUnitIcon = () => {
+    const iconSize = 24;
+    const iconClasses = `${factionColor}`;
+    
+    switch (type) {
+      case 'worker':
+        return <Worker size={iconSize} className={iconClasses} />;
+      case 'soldier':
+        return <Sword size={iconSize} className={iconClasses} />;
+      case 'tank':
+        return <Tank size={iconSize} className={iconClasses} />;
+      case 'aircraft':
+        return <Helicopter size={iconSize} className={iconClasses} />;
       default:
-        return <div className={`w-2/3 h-2/3 ${factionColor} rounded-full`}></div>;
+        return <Worker size={iconSize} className={iconClasses} />;
     }
   };
   
   return (
-    <div className={unitClasses} style={sizeStyles}>
-      {renderShape()}
+    <div className={`${unitClasses} ${factionBgColor} rounded-full p-1`} style={sizeStyles}>
+      {renderUnitIcon()}
       
       {/* Health bar */}
       <div className="absolute bottom-0 left-0 right-0 h-1 bg-gray-800">
