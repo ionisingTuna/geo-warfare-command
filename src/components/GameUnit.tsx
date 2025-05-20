@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Unit } from '@/types/game';
-import { Tank, Worker, Sword, Helicopter } from 'lucide-react';
+import { Truck, Hammer, Sword, Plane } from 'lucide-react';
 
 interface GameUnitProps {
   unit: Unit;
@@ -52,15 +52,15 @@ const GameUnit: React.FC<GameUnitProps> = ({ unit, isVisible }) => {
     
     switch (type) {
       case 'worker':
-        return <Worker size={iconSize} className={iconClasses} />;
+        return <Hammer size={iconSize} className={iconClasses} />;
       case 'soldier':
         return <Sword size={iconSize} className={iconClasses} />;
       case 'tank':
-        return <Tank size={iconSize} className={iconClasses} />;
+        return <Truck size={iconSize} className={iconClasses} />;
       case 'aircraft':
-        return <Helicopter size={iconSize} className={iconClasses} />;
+        return <Plane size={iconSize} className={iconClasses} />;
       default:
-        return <Worker size={iconSize} className={iconClasses} />;
+        return <Hammer size={iconSize} className={iconClasses} />;
     }
   };
   
