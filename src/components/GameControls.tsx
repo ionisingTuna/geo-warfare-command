@@ -1,0 +1,212 @@
+
+import React from 'react';
+import { useGame } from '@/contexts/GameContext';
+import { Building, Tower, MapPin, Users, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
+
+const GameControls: React.FC = () => {
+  const { 
+    gameState, 
+    selectedUnits, 
+    selectedBuildings, 
+    currentFaction,
+    deselectAll 
+  } = useGame();
+
+  if (!gameState) {
+    return null;
+  }
+
+  const handleBuildButtonClick = (buildingType: string) => {
+    toast.info(`Building ${buildingType} - Select location`);
+  };
+
+  const handleActionButtonClick = (action: string) => {
+    toast.info(`${action} action selected`);
+  };
+
+  const getSelectedEntityInfo = () => {
+    if (selectedUnits.length > 0) {
+      const unit = selectedUnits[0];
+      return (
+        <div className="mb-4 bg-game-dark-charcoal p-3 rounded-md">
+          <h3 className="font-bold text-game-accent mb-2">{unit.type.toUpperCase()}</h3>
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            <div>Health:</div>
+            <div>{unit.health}/{unit.maxHealth}</div>
+            <div>Attack:</div>
+            <div>{unit.attack}</div>
+            <div>Defense:</div>
+            <div>{unit.defense}</div>
+            <div>Range:</div>
+            <div>{unit.range}</div>
+          </div>
+        </div>
+      );
+    } else if (selectedBuildings.length > 0) {
+      const building = selectedBuildings[0];
+      return (
+        <div className="mb-4 bg-game-dark-charcoal p-3 rounded-md">
+          <h3 className="font-bold text-game-accent mb-2">{building.type.toUpperCase()}</h3>
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            <div>Health:</div>
+            <div>{building.health}/{building.maxHealth}</div>
+            <div>Power Usage:</div>
+            <div>{building.powerUsage}</div>
+            <div>Power Production:</div>
+            <div>{building.powerProduction}</div>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  // Find the current player
+  const currentPlayer = gameState.players.find(player => player.faction === currentFaction);
+
+  return (
+    <div className="p-4 bg-game-dark-charcoal rounded-md flex flex-col h-full">
+      {/* Player Info */}
+      <div className="mb-6">
+        <h2 className="text-xl font-bold mb-2 text-game-accent">
+          {currentPlayer?.name || "Player"}
+        </h2>
+        <div className="grid grid-cols-2 gap-2 text-sm">
+          <div>Minerals:</div>
+          <div>{currentPlayer?.resources.find(r => r.type === 'minerals')?.amount || 0}</div>
+          <div>Energy:</div>
+          <div>{currentPlayer?.resources.find(r => r.type === 'energy')?.amount || 0}</div>
+          <div>Supply:</div>
+          <div>{currentPlayer?.supply.used || 0}/{currentPlayer?.supply.total || 0}</div>
+          <div>Power:</div>
+          <div>{currentPlayer?.power.used || 0}/{currentPlayer?.power.produced || 0}</div>
+        </div>
+      </div>
+
+      {/* Selected Entity Info */}
+      {getSelectedEntityInfo()}
+
+      {/* Build Buttons - Only show if no units are selected */}
+      {selectedUnits.length === 0 && (
+        <div className="mb-4">
+          <h3 className="font-bold mb-2">BUILD</h3>
+          <div className="grid grid-cols-2 gap-2">
+            <Button 
+              variant="outline" 
+              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
+              onClick={() => handleBuildButtonClick('Barracks')}
+            >
+              <Building size={16} />
+              <span>Barracks</span>
+            </Button>
+            <Button 
+              variant="outline" 
+              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
+              onClick={() => handleBuildButtonClick('Factory')}
+            >
+              <Factory size={16} />
+              <span>Factory</span>
+            </Button>
+            <Button 
+              variant="outline" 
+              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
+              onClick={() => handleBuildButtonClick('Tower')}
+            >
+              <Tower size={16} />
+              <span>Tower</span>
+            </Button>
+            <Button 
+              variant="outline" 
+              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
+              onClick={() => handleBuildButtonClick('Power Plant')}
+            >
+              <Tower size={16} />
+              <span>Power</span>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Unit Actions - Only show if units are selected */}
+      {selectedUnits.length > 0 && (
+        <div className="mb-4">
+          <h3 className="font-bold mb-2">ACTIONS</h3>
+          <div className="grid grid-cols-2 gap-2">
+            <Button 
+              variant="outline" 
+              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
+              onClick={() => handleActionButtonClick('Move')}
+            >
+              <MapPin size={16} />
+              <span>Move</span>
+            </Button>
+            <Button 
+              variant="outline" 
+              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
+              onClick={() => handleActionButtonClick('Attack')}
+            >
+              <Tower size={16} />
+              <span>Attack</span>
+            </Button>
+            {selectedUnits[0].type === 'worker' && (
+              <Button 
+                variant="outline" 
+                className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
+                onClick={() => handleActionButtonClick('Harvest')}
+              >
+                <MapPin size={16} />
+                <span>Harvest</span>
+              </Button>
+            )}
+            <Button 
+              variant="outline" 
+              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
+              onClick={() => handleActionButtonClick('Hold')}
+            >
+              <Users size={16} />
+              <span>Hold</span>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Minimap (placeholder) */}
+      <div className="mb-4">
+        <h3 className="font-bold mb-2">MINIMAP</h3>
+        <div className="w-full h-32 bg-game-dark border border-game-neutral flex items-center justify-center">
+          {/* Placeholder for minimap */}
+          <div className="text-xs text-game-neutral">Map Preview</div>
+        </div>
+      </div>
+
+      {/* Navigation Controls */}
+      <div className="mt-auto">
+        <div className="grid grid-cols-3 gap-2">
+          <div></div>
+          <Button variant="outline" className="p-2 bg-game-dark text-game-light hover:bg-game-accent">
+            <ArrowUp size={16} />
+          </Button>
+          <div></div>
+          <Button variant="outline" className="p-2 bg-game-dark text-game-light hover:bg-game-accent">
+            <ArrowLeft size={16} />
+          </Button>
+          <Button variant="outline" className="p-2 bg-game-dark text-game-light hover:bg-game-accent" onClick={deselectAll}>
+            <div className="w-4 h-4 border border-current"></div>
+          </Button>
+          <Button variant="outline" className="p-2 bg-game-dark text-game-light hover:bg-game-accent">
+            <ArrowRight size={16} />
+          </Button>
+          <div></div>
+          <Button variant="outline" className="p-2 bg-game-dark text-game-light hover:bg-game-accent">
+            <ArrowDown size={16} />
+          </Button>
+          <div></div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default GameControls;
