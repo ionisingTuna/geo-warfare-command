@@ -9,7 +9,7 @@ interface GameUnitProps {
 }
 
 const GameUnit: React.FC<GameUnitProps> = ({ unit, isVisible }) => {
-  const { type, faction, selected, moving, health, maxHealth } = unit;
+  const { type, faction, selected, moving, attacking, health, maxHealth } = unit;
 
   // Base classes
   let unitClasses = 'absolute inset-0 flex items-center justify-center z-10';
@@ -25,6 +25,11 @@ const GameUnit: React.FC<GameUnitProps> = ({ unit, isVisible }) => {
   // Add movement animation
   if (moving) {
     unitClasses += ' animate-pulse';
+  }
+  
+  // Add attack animation
+  if (attacking) {
+    unitClasses += ' animate-ping';
   }
 
   // If not visible, show dimmed version

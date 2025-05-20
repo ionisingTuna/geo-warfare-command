@@ -1,6 +1,7 @@
-import React from 'react';
+
+import React, { useState } from 'react';
 import { useGame } from '@/contexts/GameContext';
-import { Building, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, MapPin, Users, Power } from 'lucide-react';
+import { Building, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, MapPin, Users, Power, Pickaxe, Sword } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
@@ -10,18 +11,25 @@ const GameControls: React.FC = () => {
     selectedUnits, 
     selectedBuildings, 
     currentFaction,
-    deselectAll 
+    deselectAll,
+    moveUnit,
+    attack,
+    harvestResource
   } = useGame();
+
+  const [activeAction, setActiveAction] = useState<string | null>(null);
 
   if (!gameState) {
     return null;
   }
 
   const handleBuildButtonClick = (buildingType: string) => {
+    setActiveAction(`build_${buildingType}`);
     toast.info(`Building ${buildingType} - Select location`);
   };
 
   const handleActionButtonClick = (action: string) => {
+    setActiveAction(action);
     toast.info(`${action} action selected`);
   };
 
@@ -87,8 +95,23 @@ const GameControls: React.FC = () => {
       {/* Selected Entity Info */}
       {getSelectedEntityInfo()}
 
+      {/* Active Action Indicator */}
+      {activeAction && (
+        <div className="mb-4 p-2 bg-game-accent text-white text-center rounded-md">
+          <p className="text-sm font-bold">{activeAction.toUpperCase()} MODE</p>
+          <p className="text-xs">Click on target</p>
+          <Button 
+            variant="outline" 
+            className="mt-2 w-full bg-game-dark text-game-light hover:bg-game-dark-charcoal"
+            onClick={() => setActiveAction(null)}
+          >
+            Cancel
+          </Button>
+        </div>
+      )}
+
       {/* Build Buttons - Only show if no units are selected */}
-      {selectedUnits.length === 0 && (
+      {selectedUnits.length === 0 && !activeAction && (
         <div className="mb-4">
           <h3 className="font-bold mb-2">BUILD</h3>
           <div className="grid grid-cols-2 gap-2">
@@ -129,14 +152,14 @@ const GameControls: React.FC = () => {
       )}
 
       {/* Unit Actions - Only show if units are selected */}
-      {selectedUnits.length > 0 && (
+      {selectedUnits.length > 0 && !activeAction && (
         <div className="mb-4">
           <h3 className="font-bold mb-2">ACTIONS</h3>
           <div className="grid grid-cols-2 gap-2">
             <Button 
               variant="outline" 
               className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
-              onClick={() => handleActionButtonClick('Move')}
+              onClick={() => handleActionButtonClick('move')}
             >
               <MapPin size={16} />
               <span>Move</span>
@@ -144,25 +167,25 @@ const GameControls: React.FC = () => {
             <Button 
               variant="outline" 
               className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
-              onClick={() => handleActionButtonClick('Attack')}
+              onClick={() => handleActionButtonClick('attack')}
             >
-              <Power size={16} />
+              <Sword size={16} />
               <span>Attack</span>
             </Button>
             {selectedUnits[0].type === 'worker' && (
               <Button 
                 variant="outline" 
                 className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
-                onClick={() => handleActionButtonClick('Harvest')}
+                onClick={() => handleActionButtonClick('harvest')}
               >
-                <MapPin size={16} />
+                <Pickaxe size={16} />
                 <span>Harvest</span>
               </Button>
             )}
             <Button 
               variant="outline" 
               className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
-              onClick={() => handleActionButtonClick('Hold')}
+              onClick={() => handleActionButtonClick('hold')}
             >
               <Users size={16} />
               <span>Hold</span>

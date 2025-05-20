@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { GameState, Position, Unit, Building, FactionType, GameCell } from '@/types/game';
 import { generateInitialGameState } from '@/utils/gameUtils';
+import { toast } from 'sonner';
 
 interface GameContextType {
   gameState: GameState | null;
@@ -84,6 +85,23 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
 
   const moveUnit = (unitId: string, position: Position) => {
     if (!gameState) return;
+    
+    // Find the target cell to check for resources or enemies
+    const targetCell = gameState.grid[position.y]?.[position.x];
+    if (!targetCell) return;
+
+    // Check if the cell is water or obstacle
+    if (targetCell.type === 'water' || targetCell.type === 'obstacle') {
+      toast.error("Cannot move to this location!");
+      return;
+    }
+
+    // Check if there's a resource at the target position for worker units
+    const unit = gameState.units.find(u => u.id === unitId);
+    if (unit?.type === 'worker' && targetCell.type === 'resource') {
+      harvestResource(unitId, position);
+      return;
+    }
 
     // In a real game, you'd calculate pathfinding, check for obstacles, etc.
     // For now, just directly update position
@@ -118,23 +136,168 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const attack = (unitId: string, targetId: string) => {
-    // Implement attack logic
-    console.log(`Unit ${unitId} attacks ${targetId}`);
+    if (!gameState) return;
+    
+    const attacker = gameState.units.find(unit => unit.id === unitId);
+    const target = gameState.units.find(unit => unit.id === targetId);
+    
+    if (!attacker || !target) return;
+    
+    // Check if target is in range
+    const distance = Math.sqrt(
+      Math.pow(target.position.x - attacker.position.x, 2) + 
+      Math.pow(target.position.y - attacker.position.y, 2)
+    );
+    
+    if (distance > attacker.range) {
+      toast.error("Target out of range!");
+      return;
+    }
+    
+    // Calculate damage based on attack and defense values
+    const damage = Math.max(1, attacker.attack - target.defense);
+    const newHealth = Math.max(0, target.health - damage);
+    
+    // Set attacking animation state
+    const updatedUnits = gameState.units.map(unit => {
+      if (unit.id === attacker.id) {
+        return { ...unit, attacking: true };
+      }
+      if (unit.id === target.id) {
+        return { ...unit, health: newHealth };
+      }
+      return unit;
+    });
+    
+    setGameState(prev => prev ? {
+      ...prev,
+      units: updatedUnits
+    } : null);
+    
+    toast.info(`${attacker.type} attacks ${target.type} for ${damage} damage!`);
+    
+    // Reset attacking state after animation
+    setTimeout(() => {
+      setGameState(prev => {
+        if (!prev) return null;
+        
+        // Remove dead units
+        const finalUnits = prev.units
+          .map(unit => unit.id === attacker.id ? { ...unit, attacking: false } : unit)
+          .filter(unit => unit.health > 0);
+        
+        if (!finalUnits.find(unit => unit.id === target.id)) {
+          toast.success(`Enemy ${target.type} destroyed!`);
+        }
+        
+        return {
+          ...prev,
+          units: finalUnits
+        };
+      });
+    }, 500);
   };
 
   const buildStructure = (type: string, position: Position) => {
     // Implement building construction logic
     console.log(`Building ${type} at (${position.x}, ${position.y})`);
+    toast.info(`Started construction of ${type}`);
   };
 
   const produceUnit = (buildingId: string, unitType: string) => {
     // Implement unit production logic
     console.log(`Building ${buildingId} produces ${unitType}`);
+    toast.info(`Started production of ${unitType}`);
   };
 
   const harvestResource = (unitId: string, position: Position) => {
-    // Implement resource gathering logic
-    console.log(`Unit ${unitId} harvests resources at (${position.x}, ${position.y})`);
+    if (!gameState) return;
+    
+    const unit = gameState.units.find(u => u.id === unitId);
+    if (!unit || unit.type !== 'worker') {
+      toast.error("Only workers can harvest resources!");
+      return;
+    }
+    
+    const cell = gameState.grid[position.y]?.[position.x];
+    if (!cell || cell.type !== 'resource' || !cell.resource) {
+      toast.error("No resources to harvest at this location!");
+      return;
+    }
+    
+    // Start harvesting animation
+    const updatedUnits = gameState.units.map(u => {
+      if (u.id === unitId) {
+        return { ...u, position, moving: true };
+      }
+      return u;
+    });
+    
+    setGameState(prev => prev ? {
+      ...prev,
+      units: updatedUnits
+    } : null);
+    
+    // After harvesting animation, update resources
+    setTimeout(() => {
+      setGameState(prev => {
+        if (!prev) return null;
+        
+        // Find current player
+        const player = prev.players.find(p => p.faction === currentFaction);
+        if (!player) return prev;
+        
+        // Update cell resource amount
+        const updatedGrid = [...prev.grid];
+        const cell = updatedGrid[position.y][position.x];
+        
+        if (cell.resource) {
+          const harvestAmount = 50;
+          const remainingAmount = Math.max(0, cell.resource.amount - harvestAmount);
+          
+          // Update player resources
+          const updatedPlayers = prev.players.map(p => {
+            if (p.id === player.id) {
+              const updatedResources = p.resources.map(resource => {
+                if (resource.type === cell.resource?.type) {
+                  return { ...resource, amount: resource.amount + harvestAmount };
+                }
+                return resource;
+              });
+              return { ...p, resources: updatedResources };
+            }
+            return p;
+          });
+          
+          // Update cell resources
+          updatedGrid[position.y][position.x] = {
+            ...cell,
+            resource: {
+              ...cell.resource,
+              amount: remainingAmount
+            },
+            // If depleted, change type to empty
+            type: remainingAmount <= 0 ? 'empty' : 'resource'
+          };
+          
+          toast.success(`Harvested ${harvestAmount} ${cell.resource.type}!`);
+          
+          // Update unit state
+          const finalUnits = prev.units.map(u => 
+            u.id === unitId ? { ...u, moving: false } : u
+          );
+          
+          return {
+            ...prev,
+            grid: updatedGrid,
+            units: finalUnits,
+            players: updatedPlayers
+          };
+        }
+        
+        return prev;
+      });
+    }, 1000);
   };
 
   const updateVisibility = (grid: GameCell[][], position: Position, sightRange: number) => {

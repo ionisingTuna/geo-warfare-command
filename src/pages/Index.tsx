@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { GameProvider, useGame } from '@/contexts/GameContext';
 import GameGrid from '@/components/GameGrid';
@@ -7,8 +8,9 @@ import GameChat from '@/components/GameChat';
 import { toast } from 'sonner';
 
 const GameContent = () => {
-  const { gameState, initGame, selectUnit, moveUnit, deselectAll } = useGame();
+  const { gameState, initGame, selectUnit, moveUnit, attack, harvestResource, deselectAll } = useGame();
   const [isGameStarted, setIsGameStarted] = useState(false);
+  const [activeAction, setActiveAction] = useState<string | null>(null);
   
   const handleStartGame = (players: number) => {
     initGame(players);
@@ -24,15 +26,29 @@ const GameContent = () => {
       unit => unit.position.x === position.x && unit.position.y === position.y
     );
     
-    if (unitAtPosition) {
+    // If there's a selected unit already
+    const hasSelectedUnit = gameState.units.some(unit => unit.selected);
+    const selectedUnit = gameState.units.find(unit => unit.selected);
+    
+    if (activeAction) {
+      // Handle active actions
+      if (activeAction === 'harvest' && selectedUnit) {
+        harvestResource(selectedUnit.id, position);
+        setActiveAction(null);
+      } else if (activeAction === 'move' && selectedUnit) {
+        moveUnit(selectedUnit.id, position);
+        setActiveAction(null);
+      } else if (activeAction === 'attack' && selectedUnit && unitAtPosition && 
+                 unitAtPosition.faction !== selectedUnit.faction) {
+        attack(selectedUnit.id, unitAtPosition.id);
+        setActiveAction(null);
+      }
+    } else if (unitAtPosition) {
       // If there's a unit, select it
       selectUnit(unitAtPosition.id);
-    } else if (gameState.units.some(unit => unit.selected)) {
-      // If a unit is selected, move it to the clicked position
-      const selectedUnit = gameState.units.find(unit => unit.selected);
-      if (selectedUnit) {
-        moveUnit(selectedUnit.id, position);
-      }
+    } else if (hasSelectedUnit && selectedUnit) {
+      // If a unit is selected and we click an empty cell, move the unit
+      moveUnit(selectedUnit.id, position);
     } else {
       // Otherwise, deselect everything
       deselectAll();
