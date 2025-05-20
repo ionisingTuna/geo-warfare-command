@@ -44,6 +44,7 @@ const GameUnit: React.FC<GameUnitProps> = ({ unit, isVisible }) => {
     height: `${100 / 30}%`,
     left: `${position.x * (100 / 30)}%`,
     top: `${position.y * (100 / 30)}%`,
+    transition: 'left 0.5s ease-out, top 0.5s ease-out',
   };
   
   const renderUnitIcon = () => {

@@ -4,7 +4,7 @@ import { GameCell } from '@/types/game';
 
 interface GameTerrainProps {
   cell: GameCell;
-  className?: string; // Added className as an optional prop
+  className?: string;
 }
 
 const GameTerrain: React.FC<GameTerrainProps> = ({ cell, className = '' }) => {
