@@ -5,13 +5,14 @@ import { Position } from '@/types/game';
 import GameUnit from './GameUnit';
 import GameBuilding from './GameBuilding';
 import GameTerrain from './GameTerrain';
+import ResourceHarvestEffect from './ResourceHarvestEffect';
 
 interface GameGridProps {
   onCellClick: (position: Position) => void;
 }
 
 const GameGrid: React.FC<GameGridProps> = ({ onCellClick }) => {
-  const { gameState, selectedUnits, attack } = useGame();
+  const { gameState, selectedUnits, attack, harvestEffects, removeHarvestEffect } = useGame();
 
   if (!gameState) {
     return null;
@@ -109,6 +110,17 @@ const GameGrid: React.FC<GameGridProps> = ({ onCellClick }) => {
             />
           );
         })}
+
+        {/* Resource harvest effects */}
+        {harvestEffects.map(effect => (
+          <ResourceHarvestEffect 
+            key={effect.id}
+            position={effect.workerPosition}
+            targetPosition={effect.resourcePosition}
+            resourceType={effect.resourceType}
+            onComplete={() => removeHarvestEffect(effect.id)}
+          />
+        ))}
       </div>
     </div>
   );

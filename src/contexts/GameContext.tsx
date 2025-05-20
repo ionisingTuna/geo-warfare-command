@@ -1,13 +1,20 @@
-
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { GameState, Position, Unit, Building, FactionType, GameCell } from '@/types/game';
 import { generateInitialGameState } from '@/utils/gameUtils';
 import { toast } from 'sonner';
 
+interface HarvestEffect {
+  id: string;
+  workerPosition: Position;
+  resourcePosition: Position;
+  resourceType: string;
+}
+
 interface GameContextType {
   gameState: GameState | null;
   selectedUnits: Unit[];
   selectedBuildings: Building[];
+  harvestEffects: HarvestEffect[];
   initGame: (players: number) => void;
   selectUnit: (unitId: string) => void;
   deselectAll: () => void;
@@ -17,6 +24,7 @@ interface GameContextType {
   produceUnit: (buildingId: string, unitType: string) => void;
   harvestResource: (unitId: string, position: Position) => void;
   currentFaction: FactionType | null;
+  removeHarvestEffect: (id: string) => void;
 }
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
@@ -26,6 +34,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   const [selectedUnits, setSelectedUnits] = useState<Unit[]>([]);
   const [selectedBuildings, setSelectedBuildings] = useState<Building[]>([]);
   const [currentFaction, setCurrentFaction] = useState<FactionType | null>(null);
+  const [harvestEffects, setHarvestEffects] = useState<HarvestEffect[]>([]);
 
   const initGame = (players: number) => {
     const initialState = generateInitialGameState(players);
@@ -210,6 +219,10 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     toast.info(`Started production of ${unitType}`);
   };
 
+  const removeHarvestEffect = (id: string) => {
+    setHarvestEffects(prev => prev.filter(effect => effect.id !== id));
+  };
+
   const harvestResource = (unitId: string, position: Position) => {
     if (!gameState) return;
     
@@ -219,7 +232,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
     
-    const cell = gameState.grid[position.y]?.[position.x];
+    const cell = gameState.grid[Math.floor(position.y)]?.[Math.floor(position.x)];
     if (!cell || cell.type !== 'resource' || !cell.resource) {
       toast.error("No resources to harvest at this location!");
       return;
@@ -238,66 +251,83 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       units: updatedUnits
     } : null);
     
-    // After harvesting animation, update resources
+    // Create a harvest effect
+    const newEffectId = `harvest-${Date.now()}-${Math.random()}`;
+    const newEffect = {
+      id: newEffectId,
+      workerPosition: { ...position },
+      resourcePosition: { ...position },
+      resourceType: cell.resource.type
+    };
+    
+    // After a delay, start showing resource collection animation
     setTimeout(() => {
-      setGameState(prev => {
-        if (!prev) return null;
-        
-        // Find current player
-        const player = prev.players.find(p => p.faction === currentFaction);
-        if (!player) return prev;
-        
-        // Update cell resource amount
-        const updatedGrid = [...prev.grid];
-        const cell = updatedGrid[position.y][position.x];
-        
-        if (cell.resource) {
-          const harvestAmount = 50;
-          const remainingAmount = Math.max(0, cell.resource.amount - harvestAmount);
+      // Add the harvest effect
+      setHarvestEffects(prev => [...prev, newEffect]);
+      
+      // After harvesting animation, update resources
+      setTimeout(() => {
+        setGameState(prev => {
+          if (!prev) return null;
           
-          // Update player resources
-          const updatedPlayers = prev.players.map(p => {
-            if (p.id === player.id) {
-              const updatedResources = p.resources.map(resource => {
-                if (resource.type === cell.resource?.type) {
-                  return { ...resource, amount: resource.amount + harvestAmount };
-                }
-                return resource;
-              });
-              return { ...p, resources: updatedResources };
-            }
-            return p;
-          });
+          // Find current player
+          const player = prev.players.find(p => p.faction === currentFaction);
+          if (!player) return prev;
           
-          // Update cell resources
-          updatedGrid[position.y][position.x] = {
-            ...cell,
-            resource: {
-              ...cell.resource,
-              amount: remainingAmount
-            },
-            // If depleted, change type to empty
-            type: remainingAmount <= 0 ? 'empty' : 'resource'
-          };
+          // Update cell resource amount
+          const updatedGrid = [...prev.grid];
+          const cellY = Math.floor(position.y);
+          const cellX = Math.floor(position.x);
+          const cell = updatedGrid[cellY][cellX];
           
-          toast.success(`Harvested ${harvestAmount} ${cell.resource.type}!`);
+          if (cell.resource) {
+            const harvestAmount = 50;
+            const remainingAmount = Math.max(0, cell.resource.amount - harvestAmount);
+            
+            // Update player resources
+            const updatedPlayers = prev.players.map(p => {
+              if (p.id === player.id) {
+                const updatedResources = p.resources.map(resource => {
+                  if (resource.type === cell.resource?.type) {
+                    return { ...resource, amount: resource.amount + harvestAmount };
+                  }
+                  return resource;
+                });
+                return { ...p, resources: updatedResources };
+              }
+              return p;
+            });
+            
+            // Update cell resources
+            updatedGrid[cellY][cellX] = {
+              ...cell,
+              resource: {
+                ...cell.resource,
+                amount: remainingAmount
+              },
+              // If depleted, change type to empty
+              type: remainingAmount <= 0 ? 'empty' : 'resource'
+            };
+            
+            toast.success(`Harvested ${harvestAmount} ${cell.resource.type}!`);
+            
+            // Update unit state
+            const finalUnits = prev.units.map(u => 
+              u.id === unitId ? { ...u, moving: false } : u
+            );
+            
+            return {
+              ...prev,
+              grid: updatedGrid,
+              units: finalUnits,
+              players: updatedPlayers
+            };
+          }
           
-          // Update unit state
-          const finalUnits = prev.units.map(u => 
-            u.id === unitId ? { ...u, moving: false } : u
-          );
-          
-          return {
-            ...prev,
-            grid: updatedGrid,
-            units: finalUnits,
-            players: updatedPlayers
-          };
-        }
-        
-        return prev;
-      });
-    }, 1000);
+          return prev;
+        });
+      }, 1000);
+    }, 300);
   };
 
   const updateVisibility = (grid: GameCell[][], position: Position, sightRange: number) => {
@@ -322,6 +352,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       gameState,
       selectedUnits,
       selectedBuildings,
+      harvestEffects,
       initGame,
       selectUnit,
       deselectAll,
@@ -330,6 +361,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       buildStructure,
       produceUnit,
       harvestResource,
+      removeHarvestEffect,
       currentFaction
     }}>
       {children}

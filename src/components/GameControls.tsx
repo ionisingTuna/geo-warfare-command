@@ -1,9 +1,10 @@
-
 import React, { useState } from 'react';
 import { useGame } from '@/contexts/GameContext';
 import { Building, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, MapPin, Users, Power, Pickaxe, Sword } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import GameMinimap from './GameMinimap';
+import { Position } from '@/types/game';
 
 const GameControls: React.FC = () => {
   const { 
@@ -68,6 +69,19 @@ const GameControls: React.FC = () => {
       );
     }
     return null;
+  };
+
+  // Handle minimap click
+  const handleMinimapClick = (position: Position) => {
+    // If a unit is selected, center the view on the clicked area
+    // or move the unit if we're in move mode
+    if (activeAction === 'move' && selectedUnits.length > 0) {
+      moveUnit(selectedUnits[0].id, position);
+      setActiveAction(null);
+    } else {
+      toast.info(`Map position: ${Math.floor(position.x)},${Math.floor(position.y)}`);
+      // Here we could implement camera movement to center on that position
+    }
   };
 
   // Find the current player
@@ -194,13 +208,10 @@ const GameControls: React.FC = () => {
         </div>
       )}
 
-      {/* Minimap (placeholder) */}
+      {/* Minimap */}
       <div className="mb-4">
         <h3 className="font-bold mb-2">MINIMAP</h3>
-        <div className="w-full h-32 bg-game-dark border border-game-neutral flex items-center justify-center">
-          {/* Placeholder for minimap */}
-          <div className="text-xs text-game-neutral">Map Preview</div>
-        </div>
+        <GameMinimap onAreaClick={handleMinimapClick} />
       </div>
 
       {/* Navigation Controls */}
