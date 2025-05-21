@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useEffect } from 'react';
 import { useGame } from '@/contexts/GameContext';
 import { Position } from '@/types/game';
@@ -37,8 +38,10 @@ const GameGrid: React.FC<GameGridProps> = ({
     if (!gameState) return;
     
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width * 30 / zoom - panPosition.x / zoom;
-    const y = (e.clientY - rect.top) / rect.height * 30 / zoom - panPosition.y / zoom;
+    
+    // Adjust for zoom and pan to get the true game grid coordinates
+    const x = ((e.clientX - rect.left) / zoom - panPosition.x / zoom) / (rect.width / zoom) * 30;
+    const y = ((e.clientY - rect.top) / zoom - panPosition.y / zoom) / (rect.height / zoom) * 30;
     
     // Check if there's a unit at this position
     const unitAtPosition = units.find(
@@ -120,9 +123,10 @@ const GameGrid: React.FC<GameGridProps> = ({
       onMouseUp={handleMouseUp}
     >
       <div 
-        className="absolute inset-0 origin-center transition-transform duration-300"
+        className="absolute w-full h-full"
         style={{ 
           transform: `scale(${zoom})`,
+          transformOrigin: 'top left',
           left: `${panPosition.x}px`,
           top: `${panPosition.y}px`
         }}
@@ -193,3 +197,4 @@ const GameGrid: React.FC<GameGridProps> = ({
 };
 
 export default GameGrid;
+
