@@ -9,9 +9,10 @@ import ZoomControls from '@/components/ZoomControls';
 import { toast } from 'sonner';
 
 const GameContent = () => {
-  const { gameState, initGame, selectUnit, moveUnit, attack, harvestResource, deselectAll } = useGame();
+  const { gameState, initGame, selectUnit, moveUnit, attack, harvestResource, deselectAll, buildStructure } = useGame();
   const [isGameStarted, setIsGameStarted] = useState(false);
   const [activeAction, setActiveAction] = useState<string | null>(null);
+  const [selectedBuildingType, setSelectedBuildingType] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [panPosition, setPanPosition] = useState({ x: 0, y: 0 });
   
@@ -26,6 +27,13 @@ const GameContent = () => {
   
   const handleCellClick = (position: { x: number; y: number }) => {
     if (!gameState) return;
+    
+    // First check if we're in building placement mode
+    if (selectedBuildingType) {
+      buildStructure(selectedBuildingType, position);
+      setSelectedBuildingType(null);
+      return;
+    }
     
     // Check if there's a unit at this position (with some tolerance for free placement)
     const unitAtPosition = gameState.units.find(
@@ -80,6 +88,22 @@ const GameContent = () => {
     toast.info("View reset");
   };
   
+  const handleBuildingSelect = (buildingType: string) => {
+    setSelectedBuildingType(buildingType);
+    setActiveAction(null);
+    toast.info(`Select location to build ${buildingType}`);
+  };
+  
+  const handleActionSelect = (action: string) => {
+    setActiveAction(action);
+    setSelectedBuildingType(null);
+  };
+  
+  const cancelAction = () => {
+    setActiveAction(null);
+    setSelectedBuildingType(null);
+  };
+  
   if (!isGameStarted) {
     return <WelcomeScreen onStartGame={handleStartGame} />;
   }
@@ -121,7 +145,13 @@ const GameContent = () => {
         
         <div className="w-96 border-l border-game-neutral flex flex-col">
           <div className="flex-1 overflow-auto">
-            <GameControls />
+            <GameControls 
+              activeAction={activeAction}
+              selectedBuildingType={selectedBuildingType}
+              onBuildingSelect={handleBuildingSelect}
+              onActionSelect={handleActionSelect}
+              onCancelAction={cancelAction}
+            />
           </div>
           <div className="h-80 border-t border-game-neutral">
             <GameChat />

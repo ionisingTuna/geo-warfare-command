@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useGame } from '@/contexts/GameContext';
 import { Building, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, MapPin, Users, Power, Pickaxe, Sword } from 'lucide-react';
@@ -6,7 +7,21 @@ import { toast } from 'sonner';
 import GameMinimap from './GameMinimap';
 import { Position } from '@/types/game';
 
-const GameControls: React.FC = () => {
+interface GameControlsProps {
+  activeAction: string | null;
+  selectedBuildingType: string | null;
+  onBuildingSelect: (buildingType: string) => void;
+  onActionSelect: (action: string) => void;
+  onCancelAction: () => void;
+}
+
+const GameControls: React.FC<GameControlsProps> = ({ 
+  activeAction, 
+  selectedBuildingType, 
+  onBuildingSelect,
+  onActionSelect,
+  onCancelAction
+}) => {
   const { 
     gameState, 
     selectedUnits, 
@@ -18,20 +33,16 @@ const GameControls: React.FC = () => {
     harvestResource
   } = useGame();
 
-  const [activeAction, setActiveAction] = useState<string | null>(null);
-
   if (!gameState) {
     return null;
   }
 
   const handleBuildButtonClick = (buildingType: string) => {
-    setActiveAction(`build_${buildingType}`);
-    toast.info(`Building ${buildingType} - Select location`);
+    onBuildingSelect(buildingType);
   };
 
   const handleActionButtonClick = (action: string) => {
-    setActiveAction(action);
-    toast.info(`${action} action selected`);
+    onActionSelect(action);
   };
 
   const getSelectedEntityInfo = () => {
@@ -109,23 +120,25 @@ const GameControls: React.FC = () => {
       {/* Selected Entity Info */}
       {getSelectedEntityInfo()}
 
-      {/* Active Action Indicator */}
-      {activeAction && (
+      {/* Active Action or Building Selection Indicator */}
+      {(activeAction || selectedBuildingType) && (
         <div className="mb-4 p-2 bg-game-accent text-white text-center rounded-md">
-          <p className="text-sm font-bold">{activeAction.toUpperCase()} MODE</p>
-          <p className="text-xs">Click on target</p>
+          <p className="text-sm font-bold">
+            {selectedBuildingType ? `PLACE ${selectedBuildingType.toUpperCase()}` : `${activeAction?.toUpperCase()} MODE`}
+          </p>
+          <p className="text-xs">Click on target location</p>
           <Button 
             variant="outline" 
             className="mt-2 w-full bg-game-dark text-game-light hover:bg-game-dark-charcoal"
-            onClick={() => setActiveAction(null)}
+            onClick={onCancelAction}
           >
             Cancel
           </Button>
         </div>
       )}
 
-      {/* Build Buttons - Only show if no units are selected */}
-      {selectedUnits.length === 0 && !activeAction && (
+      {/* Build Buttons - Only show if no units are selected and no active action */}
+      {selectedUnits.length === 0 && !activeAction && !selectedBuildingType && (
         <div className="mb-4">
           <h3 className="font-bold mb-2">BUILD</h3>
           <div className="grid grid-cols-2 gap-2">
@@ -156,7 +169,7 @@ const GameControls: React.FC = () => {
             <Button 
               variant="outline" 
               className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
-              onClick={() => handleBuildButtonClick('Power Plant')}
+              onClick={() => handleBuildButtonClick('PowerPlant')}
             >
               <Power size={16} />
               <span>Power</span>
@@ -165,8 +178,8 @@ const GameControls: React.FC = () => {
         </div>
       )}
 
-      {/* Unit Actions - Only show if units are selected */}
-      {selectedUnits.length > 0 && !activeAction && (
+      {/* Unit Actions - Only show if units are selected and no active action */}
+      {selectedUnits.length > 0 && !activeAction && !selectedBuildingType && (
         <div className="mb-4">
           <h3 className="font-bold mb-2">ACTIONS</h3>
           <div className="grid grid-cols-2 gap-2">

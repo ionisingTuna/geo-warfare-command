@@ -1,7 +1,9 @@
+
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { GameState, Position, Unit, Building, FactionType, GameCell } from '@/types/game';
+import { GameState, Position, Unit, Building, FactionType, GameCell, BuildingType } from '@/types/game';
 import { generateInitialGameState } from '@/utils/gameUtils';
 import { toast } from 'sonner';
+import { v4 as uuidv4 } from 'uuid';
 
 interface HarvestEffect {
   id: string;
@@ -208,9 +210,191 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const buildStructure = (type: string, position: Position) => {
-    // Implement building construction logic
-    console.log(`Building ${type} at (${position.x}, ${position.y})`);
-    toast.info(`Started construction of ${type}`);
+    if (!gameState || !currentFaction) return;
+    
+    // Find the current player
+    const player = gameState.players.find(p => p.faction === currentFaction);
+    if (!player) {
+      toast.error("Player not found!");
+      return;
+    }
+    
+    // Convert to grid coordinates
+    const gridX = Math.floor(position.x);
+    const gridY = Math.floor(position.y);
+    
+    // Check if the location is valid
+    // 1. Check if the cell is empty
+    const isCellEmpty = (x: number, y: number): boolean => {
+      if (x < 0 || y < 0 || x >= gameState.grid[0].length || y >= gameState.grid.length) return false;
+      
+      const cell = gameState.grid[y][x];
+      return cell.type !== 'water' && cell.type !== 'obstacle' && cell.type !== 'resource';
+    };
+    
+    // 2. Get building size
+    let buildingSize = { width: 2, height: 2 }; // Default size
+    if (type === 'Headquarters') {
+      buildingSize = { width: 3, height: 3 };
+    } else if (type === 'Barracks' || type === 'Factory' || type === 'PowerPlant') {
+      buildingSize = { width: 2, height: 2 };
+    } else if (type === 'Tower') {
+      buildingSize = { width: 1, height: 2 };
+    }
+    
+    // 3. Check if all cells needed are empty
+    let allCellsEmpty = true;
+    for (let y = gridY; y < gridY + buildingSize.height; y++) {
+      for (let x = gridX; x < gridX + buildingSize.width; x++) {
+        if (!isCellEmpty(x, y)) {
+          allCellsEmpty = false;
+          break;
+        }
+      }
+      if (!allCellsEmpty) break;
+    }
+    
+    if (!allCellsEmpty) {
+      toast.error("Cannot build here - location is not empty!");
+      return;
+    }
+    
+    // 4. Check resource cost
+    const buildingCost = getBuildingCost(type);
+    const mineralResource = player.resources.find(r => r.type === 'minerals');
+    if (!mineralResource || mineralResource.amount < buildingCost.minerals) {
+      toast.error("Not enough minerals!");
+      return;
+    }
+    
+    // 5. Create the building
+    const buildingType = mapBuildingType(type);
+    const newBuilding: Building = {
+      id: uuidv4(),
+      type: buildingType,
+      position: { x: gridX, y: gridY },
+      faction: currentFaction,
+      health: getBuildingHealth(buildingType),
+      maxHealth: getBuildingHealth(buildingType),
+      powerUsage: buildingCost.power,
+      powerProduction: type === 'PowerPlant' ? 100 : 0,
+      constructionProgress: 0, // Starts at 0%
+      selected: false,
+      size: buildingSize
+    };
+    
+    // Deduct resources
+    const updatedResources = player.resources.map(r => {
+      if (r.type === 'minerals') {
+        return { ...r, amount: r.amount - buildingCost.minerals };
+      }
+      return r;
+    });
+    
+    // Update player power usage
+    const updatedPlayers = gameState.players.map(p => {
+      if (p.id === player.id) {
+        const power = { ...p.power };
+        if (type === 'PowerPlant') {
+          power.produced += 100;
+        } else {
+          power.used += buildingCost.power;
+        }
+        return { ...p, resources: updatedResources, power };
+      }
+      return p;
+    });
+    
+    // Add the building to the game state
+    setGameState(prev => {
+      if (!prev) return null;
+      
+      // Update visibility for newly placed building
+      const updatedGrid = updateVisibility(prev.grid, {
+        x: gridX + buildingSize.width / 2,
+        y: gridY + buildingSize.height / 2
+      }, 4);
+      
+      return {
+        ...prev,
+        buildings: [...prev.buildings, newBuilding],
+        players: updatedPlayers,
+        grid: updatedGrid
+      };
+    });
+    
+    // Simulate construction progress over time
+    const constructionInterval = setInterval(() => {
+      setGameState(prev => {
+        if (!prev) {
+          clearInterval(constructionInterval);
+          return null;
+        }
+        
+        const updatedBuildings = prev.buildings.map(b => {
+          if (b.id === newBuilding.id) {
+            const newProgress = Math.min(100, b.constructionProgress + 10);
+            return { ...b, constructionProgress: newProgress };
+          }
+          return b;
+        });
+        
+        // Check if construction is complete
+        if (updatedBuildings.find(b => b.id === newBuilding.id)?.constructionProgress === 100) {
+          clearInterval(constructionInterval);
+          toast.success(`${type} construction complete!`);
+        }
+        
+        return {
+          ...prev,
+          buildings: updatedBuildings
+        };
+      });
+    }, 1000); // Update every second
+    
+    toast.success(`Started construction of ${type}`);
+  };
+
+  const getBuildingCost = (type: string) => {
+    switch (type) {
+      case 'Barracks':
+        return { minerals: 150, power: 5 };
+      case 'Factory':
+        return { minerals: 250, power: 10 };
+      case 'PowerPlant':
+        return { minerals: 200, power: 0 };
+      case 'Tower':
+        return { minerals: 100, power: 5 };
+      case 'Headquarters':
+        return { minerals: 500, power: 20 };
+      default:
+        return { minerals: 100, power: 5 };
+    }
+  };
+
+  const getBuildingHealth = (type: BuildingType) => {
+    switch (type) {
+      case 'headquarters':
+        return 1000;
+      case 'barracks':
+        return 500;
+      case 'factory':
+        return 750;
+      case 'powerplant':
+        return 300;
+      default:
+        return 300;
+    }
+  };
+
+  const mapBuildingType = (type: string): BuildingType => {
+    switch (type) {
+      case 'Barracks': return 'barracks';
+      case 'Factory': return 'factory';
+      case 'PowerPlant': return 'powerplant';
+      case 'Tower': return 'powerplant'; // Reusing powerplant for tower for now
+      default: return 'barracks';
+    }
   };
 
   const produceUnit = (buildingId: string, unitType: string) => {
