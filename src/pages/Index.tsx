@@ -5,12 +5,14 @@ import GameGrid from '@/components/GameGrid';
 import GameControls from '@/components/GameControls';
 import WelcomeScreen from '@/components/WelcomeScreen';
 import GameChat from '@/components/GameChat';
+import ZoomControls from '@/components/ZoomControls';
 import { toast } from 'sonner';
 
 const GameContent = () => {
   const { gameState, initGame, selectUnit, moveUnit, attack, harvestResource, deselectAll } = useGame();
   const [isGameStarted, setIsGameStarted] = useState(false);
   const [activeAction, setActiveAction] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
   
   const handleStartGame = (players: number) => {
     initGame(players);
@@ -60,6 +62,10 @@ const GameContent = () => {
     }
   };
   
+  const handleZoomChange = (newZoom: number) => {
+    setZoom(newZoom);
+  };
+  
   if (!isGameStarted) {
     return <WelcomeScreen onStartGame={handleStartGame} />;
   }
@@ -68,7 +74,13 @@ const GameContent = () => {
     <div className="w-full h-screen bg-game-dark overflow-hidden flex flex-col">
       <header className="p-4 bg-game-dark-charcoal border-b border-game-neutral flex justify-between items-center">
         <h1 className="text-xl font-bold text-game-accent">TACTICAL CONTROL</h1>
-        <div className="flex gap-4">
+        <div className="flex gap-4 items-center">
+          <ZoomControls 
+            zoom={zoom} 
+            minZoom={0.5} 
+            maxZoom={2} 
+            onZoomChange={handleZoomChange} 
+          />
           <span className="text-game-light">Game Time: 00:00</span>
           <button className="px-3 py-1 bg-game-accent text-white rounded hover:bg-game-accent-light">Menu</button>
         </div>
@@ -76,7 +88,7 @@ const GameContent = () => {
       
       <main className="flex-1 flex overflow-hidden">
         <div className="flex-1">
-          <GameGrid onCellClick={handleCellClick} />
+          <GameGrid onCellClick={handleCellClick} zoom={zoom} />
         </div>
         
         <div className="w-96 border-l border-game-neutral flex flex-col">

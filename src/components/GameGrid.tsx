@@ -9,9 +9,10 @@ import ResourceHarvestEffect from './ResourceHarvestEffect';
 
 interface GameGridProps {
   onCellClick: (position: Position) => void;
+  zoom: number;
 }
 
-const GameGrid: React.FC<GameGridProps> = ({ onCellClick }) => {
+const GameGrid: React.FC<GameGridProps> = ({ onCellClick, zoom }) => {
   const { gameState, selectedUnits, attack, harvestEffects, removeHarvestEffect } = useGame();
 
   if (!gameState) {
@@ -60,7 +61,10 @@ const GameGrid: React.FC<GameGridProps> = ({ onCellClick }) => {
       className="w-full h-full bg-game-dark overflow-hidden relative"
       onClick={handleClick}
     >
-      <div className="absolute inset-0">
+      <div 
+        className="absolute inset-0 origin-center transition-transform duration-300"
+        style={{ transform: `scale(${zoom})` }}
+      >
         {/* Visual terrain background */}
         <div className="w-full h-full grid grid-cols-30 grid-rows-30">
           {gameState.grid.map((row, y) => 
