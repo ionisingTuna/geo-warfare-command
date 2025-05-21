@@ -1,5 +1,4 @@
-
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useGame } from '@/contexts/GameContext';
 import { Position } from '@/types/game';
 import GameUnit from './GameUnit';
@@ -10,10 +9,20 @@ import ResourceHarvestEffect from './ResourceHarvestEffect';
 interface GameGridProps {
   onCellClick: (position: Position) => void;
   zoom: number;
+  panPosition: { x: number, y: number };
+  onPanChange: (newPosition: { x: number, y: number }) => void;
 }
 
-const GameGrid: React.FC<GameGridProps> = ({ onCellClick, zoom }) => {
+const GameGrid: React.FC<GameGridProps> = ({ 
+  onCellClick, 
+  zoom, 
+  panPosition,
+  onPanChange 
+}) => {
   const { gameState, selectedUnits, attack, harvestEffects, removeHarvestEffect } = useGame();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState<{ x: number, y: number } | null>(null);
 
   if (!gameState) {
     return null;
@@ -22,18 +31,21 @@ const GameGrid: React.FC<GameGridProps> = ({ onCellClick, zoom }) => {
   const { units, buildings } = gameState;
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    // If we just finished dragging, don't register this as a click
+    if (isDragging) return;
+
     if (!gameState) return;
     
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = Math.floor((e.clientX - rect.left) / rect.width * 30);
-    const y = Math.floor((e.clientY - rect.top) / rect.height * 30);
+    const x = (e.clientX - rect.left) / rect.width * 30 / zoom - panPosition.x / zoom;
+    const y = (e.clientY - rect.top) / rect.height * 30 / zoom - panPosition.y / zoom;
     
     // Check if there's a unit at this position
     const unitAtPosition = units.find(
       unit => {
         const unitX = Math.floor(unit.position.x);
         const unitY = Math.floor(unit.position.y);
-        return unitX === x && unitY === y;
+        return Math.abs(unitX - x) < 0.5 && Math.abs(unitY - y) < 0.5;
       }
     );
     
@@ -50,20 +62,70 @@ const GameGrid: React.FC<GameGridProps> = ({ onCellClick, zoom }) => {
     }
     
     // Forward the click to the parent handler for default behavior
-    onCellClick({ 
-      x: (e.clientX - rect.left) / rect.width * 30,
-      y: (e.clientY - rect.top) / rect.height * 30
-    });
+    onCellClick({ x, y });
   };
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    setIsDragging(false);
+    setDragStart({ x: e.clientX, y: e.clientY });
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!dragStart) return;
+    
+    const deltaX = e.clientX - dragStart.x;
+    const deltaY = e.clientY - dragStart.y;
+    
+    // Only start dragging if the mouse has moved a significant amount
+    if (!isDragging && (Math.abs(deltaX) > 5 || Math.abs(deltaY) > 5)) {
+      setIsDragging(true);
+    }
+    
+    if (isDragging) {
+      onPanChange({
+        x: panPosition.x + deltaX,
+        y: panPosition.y + deltaY
+      });
+      
+      setDragStart({ x: e.clientX, y: e.clientY });
+    }
+  };
+
+  const handleMouseUp = () => {
+    setDragStart(null);
+    // Keep isDragging true for a short time to prevent click events
+    setTimeout(() => setIsDragging(false), 50);
+  };
+
+  // Add event listeners to handle pan even when mouse goes out of bounds
+  useEffect(() => {
+    const handleGlobalMouseUp = () => {
+      setDragStart(null);
+      setTimeout(() => setIsDragging(false), 50);
+    };
+    
+    window.addEventListener('mouseup', handleGlobalMouseUp);
+    return () => {
+      window.removeEventListener('mouseup', handleGlobalMouseUp);
+    };
+  }, []);
 
   return (
     <div 
-      className="w-full h-full bg-game-dark overflow-hidden relative"
+      ref={containerRef}
+      className="w-full h-full bg-game-dark overflow-hidden relative cursor-grab active:cursor-grabbing"
       onClick={handleClick}
+      onMouseDown={handleMouseDown}
+      onMouseMove={handleMouseMove}
+      onMouseUp={handleMouseUp}
     >
       <div 
         className="absolute inset-0 origin-center transition-transform duration-300"
-        style={{ transform: `scale(${zoom})` }}
+        style={{ 
+          transform: `scale(${zoom})`,
+          left: `${panPosition.x}px`,
+          top: `${panPosition.y}px`
+        }}
       >
         {/* Visual terrain background */}
         <div className="w-full h-full grid grid-cols-30 grid-rows-30">

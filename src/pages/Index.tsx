@@ -13,6 +13,7 @@ const GameContent = () => {
   const [isGameStarted, setIsGameStarted] = useState(false);
   const [activeAction, setActiveAction] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [panPosition, setPanPosition] = useState({ x: 0, y: 0 });
   
   const handleStartGame = (players: number) => {
     initGame(players);
@@ -65,6 +66,16 @@ const GameContent = () => {
   const handleZoomChange = (newZoom: number) => {
     setZoom(newZoom);
   };
+
+  const handlePanChange = (newPosition: { x: number, y: number }) => {
+    setPanPosition(newPosition);
+  };
+
+  const resetView = () => {
+    setZoom(1);
+    setPanPosition({ x: 0, y: 0 });
+    toast.info("View reset");
+  };
   
   if (!isGameStarted) {
     return <WelcomeScreen onStartGame={handleStartGame} />;
@@ -81,6 +92,12 @@ const GameContent = () => {
             maxZoom={2} 
             onZoomChange={handleZoomChange} 
           />
+          <button 
+            onClick={resetView}
+            className="px-3 py-1 bg-game-dark-charcoal text-game-light border border-game-neutral rounded hover:bg-game-dark"
+          >
+            Reset View
+          </button>
           <span className="text-game-light">Game Time: 00:00</span>
           <button className="px-3 py-1 bg-game-accent text-white rounded hover:bg-game-accent-light">Menu</button>
         </div>
@@ -88,7 +105,12 @@ const GameContent = () => {
       
       <main className="flex-1 flex overflow-hidden">
         <div className="flex-1">
-          <GameGrid onCellClick={handleCellClick} zoom={zoom} />
+          <GameGrid 
+            onCellClick={handleCellClick} 
+            zoom={zoom} 
+            panPosition={panPosition}
+            onPanChange={handlePanChange}
+          />
         </div>
         
         <div className="w-96 border-l border-game-neutral flex flex-col">
