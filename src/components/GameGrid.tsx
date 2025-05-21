@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect } from 'react';
 import { useGame } from '@/contexts/GameContext';
 import { Position } from '@/types/game';
@@ -12,13 +11,19 @@ interface GameGridProps {
   zoom: number;
   panPosition: { x: number, y: number };
   onPanChange: (newPosition: { x: number, y: number }) => void;
+  onZoomChange: (newZoom: number) => void;
+  minZoom: number;
+  maxZoom: number;
 }
 
 const GameGrid: React.FC<GameGridProps> = ({ 
   onCellClick, 
   zoom, 
   panPosition,
-  onPanChange 
+  onPanChange,
+  onZoomChange,
+  minZoom,
+  maxZoom
 }) => {
   const { gameState, selectedUnits, attack, harvestEffects, removeHarvestEffect } = useGame();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -100,6 +105,36 @@ const GameGrid: React.FC<GameGridProps> = ({
     setTimeout(() => setIsDragging(false), 50);
   };
 
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    
+    // Get mouse position relative to the container
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    
+    // Calculate zoom change based on wheel direction
+    const zoomDelta = e.deltaY < 0 ? 0.1 : -0.1;
+    const newZoom = Math.max(minZoom, Math.min(maxZoom, zoom + zoomDelta));
+    
+    // Only proceed if zoom actually changed
+    if (newZoom !== zoom) {
+      // Calculate new pan position to keep the point under the mouse in the same place
+      const zoomFactor = newZoom / zoom;
+      const panDeltaX = mouseX - (mouseX * zoomFactor);
+      const panDeltaY = mouseY - (mouseY * zoomFactor);
+      
+      // Update zoom and pan position
+      onZoomChange(newZoom);
+      onPanChange({
+        x: panPosition.x + panDeltaX,
+        y: panPosition.y + panDeltaY
+      });
+    }
+  };
+
   // Add event listeners to handle pan even when mouse goes out of bounds
   useEffect(() => {
     const handleGlobalMouseUp = () => {
@@ -121,6 +156,7 @@ const GameGrid: React.FC<GameGridProps> = ({
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
+      onWheel={handleWheel}
     >
       <div 
         className="absolute w-full h-full"
@@ -197,4 +233,3 @@ const GameGrid: React.FC<GameGridProps> = ({
 };
 
 export default GameGrid;
-

@@ -15,6 +15,9 @@ const GameContent = () => {
   const [zoom, setZoom] = useState(1);
   const [panPosition, setPanPosition] = useState({ x: 0, y: 0 });
   
+  const minZoom = 0.5;
+  const maxZoom = 2;
+  
   const handleStartGame = (players: number) => {
     initGame(players);
     setIsGameStarted(true);
@@ -88,8 +91,8 @@ const GameContent = () => {
         <div className="flex gap-4 items-center">
           <ZoomControls 
             zoom={zoom} 
-            minZoom={0.5} 
-            maxZoom={2} 
+            minZoom={minZoom} 
+            maxZoom={maxZoom} 
             onZoomChange={handleZoomChange} 
           />
           <button 
@@ -110,6 +113,9 @@ const GameContent = () => {
             zoom={zoom} 
             panPosition={panPosition}
             onPanChange={handlePanChange}
+            onZoomChange={handleZoomChange}
+            minZoom={minZoom}
+            maxZoom={maxZoom}
           />
         </div>
         
