@@ -33,6 +33,11 @@ const GameControls: React.FC<GameControlsProps> = ({
     harvestResource
   } = useGame();
 
+  const handleBuildingDragStart = (e: React.DragEvent, buildingType: string) => {
+    e.dataTransfer.setData('building', buildingType);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
   if (!gameState) {
     return null;
   }
@@ -144,32 +149,40 @@ const GameControls: React.FC<GameControlsProps> = ({
           <div className="grid grid-cols-2 gap-2">
             <Button 
               variant="outline" 
-              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
+              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent cursor-grab"
               onClick={() => handleBuildButtonClick('Barracks')}
+              draggable
+              onDragStart={(e) => handleBuildingDragStart(e, 'Barracks')}
             >
               <Building size={16} />
               <span>Barracks</span>
             </Button>
             <Button 
               variant="outline" 
-              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
+              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent cursor-grab"
               onClick={() => handleBuildButtonClick('Factory')}
+              draggable
+              onDragStart={(e) => handleBuildingDragStart(e, 'Factory')}
             >
               <Building size={16} />
               <span>Factory</span>
             </Button>
             <Button 
               variant="outline" 
-              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
+              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent cursor-grab"
               onClick={() => handleBuildButtonClick('Tower')}
+              draggable
+              onDragStart={(e) => handleBuildingDragStart(e, 'Tower')}
             >
               <Power size={16} />
               <span>Tower</span>
             </Button>
             <Button 
               variant="outline" 
-              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent"
+              className="flex items-center justify-center gap-2 bg-game-dark text-game-light hover:bg-game-accent cursor-grab"
               onClick={() => handleBuildButtonClick('PowerPlant')}
+              draggable
+              onDragStart={(e) => handleBuildingDragStart(e, 'PowerPlant')}
             >
               <Power size={16} />
               <span>Power</span>

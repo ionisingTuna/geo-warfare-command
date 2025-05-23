@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useEffect } from 'react';
 import { useGame } from '@/contexts/GameContext';
 import { Position } from '@/types/game';
@@ -25,16 +26,64 @@ const GameGrid: React.FC<GameGridProps> = ({
   minZoom,
   maxZoom
 }) => {
-  const { gameState, selectedUnits, attack, harvestEffects, removeHarvestEffect } = useGame();
+  const { gameState, selectedUnits, attack, harvestEffects, removeHarvestEffect, buildStructure } = useGame();
   const containerRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState<{ x: number, y: number } | null>(null);
+  const [draggedBuilding, setDraggedBuilding] = useState<string | null>(null);
+  const [dragOverPosition, setDragOverPosition] = useState<Position | null>(null);
 
   if (!gameState) {
     return null;
   }
 
   const { units, buildings } = gameState;
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    
+    if (e.dataTransfer.types.includes('building')) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      
+      // Calculate grid position based on mouse position, accounting for zoom and pan
+      const x = ((e.clientX - rect.left) / zoom - panPosition.x / zoom) / (rect.width / zoom) * 30;
+      const y = ((e.clientY - rect.top) / zoom - panPosition.y / zoom) / (rect.height / zoom) * 30;
+      
+      setDragOverPosition({ x: Math.floor(x), y: Math.floor(y) });
+      e.dataTransfer.dropEffect = 'move';
+    }
+  };
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (e.dataTransfer.types.includes('building')) {
+      setDraggedBuilding(e.dataTransfer.getData('building'));
+    }
+  };
+
+  const handleDragLeave = () => {
+    setDragOverPosition(null);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    
+    const buildingType = e.dataTransfer.getData('building');
+    if (!buildingType) return;
+    
+    const rect = e.currentTarget.getBoundingClientRect();
+    
+    // Calculate grid position based on drop position, accounting for zoom and pan
+    const x = ((e.clientX - rect.left) / zoom - panPosition.x / zoom) / (rect.width / zoom) * 30;
+    const y = ((e.clientY - rect.top) / zoom - panPosition.y / zoom) / (rect.height / zoom) * 30;
+    
+    // Place building at the grid position
+    buildStructure(buildingType, { x: Math.floor(x), y: Math.floor(y) });
+    
+    // Reset states
+    setDraggedBuilding(null);
+    setDragOverPosition(null);
+  };
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     // If we just finished dragging, don't register this as a click
@@ -157,6 +206,10 @@ const GameGrid: React.FC<GameGridProps> = ({
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onWheel={handleWheel}
+      onDragOver={handleDragOver}
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
     >
       <div 
         className="absolute w-full h-full"
@@ -177,11 +230,30 @@ const GameGrid: React.FC<GameGridProps> = ({
                 className={`${
                   !cell.visible && !cell.explored ? 'fog-of-war' : 
                   !cell.visible && cell.explored ? 'semi-fog' : ''
+                } ${
+                  dragOverPosition && 
+                  x === dragOverPosition.x && 
+                  y === dragOverPosition.y ? 
+                  'outline outline-2 outline-game-accent' : ''
                 }`}
               />
             ))
           )}
         </div>
+
+        {/* Drag preview overlay */}
+        {draggedBuilding && dragOverPosition && (
+          <div 
+            className="absolute border-2 border-game-accent bg-game-accent bg-opacity-30 pointer-events-none"
+            style={{
+              left: `${dragOverPosition.x * 100 / 30}%`, 
+              top: `${dragOverPosition.y * 100 / 30}%`,
+              width: `${(draggedBuilding === 'Headquarters' ? 3 : draggedBuilding === 'Tower' ? 1 : 2) * 100 / 30}%`,
+              height: `${(draggedBuilding === 'Headquarters' ? 3 : 2) * 100 / 30}%`,
+              zIndex: 20
+            }}
+          />
+        )}
 
         {/* Buildings with absolute positioning */}
         {buildings.map(building => {
