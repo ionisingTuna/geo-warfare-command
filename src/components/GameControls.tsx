@@ -88,7 +88,7 @@ const GameControls: React.FC<GameControlsProps> = ({
     // or move the unit if we're in move mode
     if (activeAction === 'move' && selectedUnits.length > 0) {
       moveUnit(selectedUnits[0].id, position);
-      setActiveAction(null);
+      onCancelAction(); // Fixed: using the prop function instead of setActiveAction
     } else {
       toast.info(`Map position: ${Math.floor(position.x)},${Math.floor(position.y)}`);
       // Here we could implement camera movement to center on that position
