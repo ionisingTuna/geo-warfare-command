@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { GameProvider, useGame } from '@/contexts/GameContext';
 import GameGrid from '@/components/GameGrid';
 import GameControls from '@/components/GameControls';
@@ -15,6 +15,7 @@ const GameContent = () => {
   const [selectedBuildingType, setSelectedBuildingType] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [panPosition, setPanPosition] = useState({ x: 0, y: 0 });
+  const [enemyDeploying, setEnemyDeploying] = useState(false);
   
   const minZoom = 0.5;
   const maxZoom = 2;
@@ -24,6 +25,83 @@ const GameContent = () => {
     setIsGameStarted(true);
     toast.success("Game started!");
   };
+  
+  // Effect for enemy unit deployment
+  useEffect(() => {
+    if (!isGameStarted || !gameState) return;
+    
+    let deploymentTimer: number | null = null;
+    
+    // Function to periodically check for enemy barracks and deploy units
+    const startEnemyDeployment = () => {
+      deploymentTimer = window.setInterval(() => {
+        const enemyFaction = 'beta'; // Enemy faction is always beta
+        const enemyBarracks = gameState.buildings.filter(
+          b => b.faction === enemyFaction && 
+               b.type === 'barracks' && 
+               b.constructionProgress === 100
+        );
+        
+        if (enemyBarracks.length > 0) {
+          // Choose a random barracks to deploy from
+          const randomBarracks = enemyBarracks[Math.floor(Math.random() * enemyBarracks.length)];
+          
+          // Find player headquarters
+          const playerHQ = gameState.buildings.find(
+            b => b.faction !== enemyFaction && b.type === 'headquarters'
+          );
+          
+          if (playerHQ) {
+            // Visual indication that enemy is deploying
+            setEnemyDeploying(true);
+            
+            // Deploy a unit and send it to attack player's base
+            const unitTypes = ['soldier', 'tank'];
+            const randomUnitType = unitTypes[Math.floor(Math.random() * unitTypes.length)];
+            
+            // Add slight delay for visual feedback before deploying
+            setTimeout(() => {
+              // Simulate attack on player's HQ
+              const attackPosition = {
+                x: playerHQ.position.x + Math.floor(playerHQ.size.width / 2),
+                y: playerHQ.position.y + Math.floor(playerHQ.size.height / 2)
+              };
+              
+              // Deploy enemy unit
+              const deployPosition = {
+                x: randomBarracks.position.x + randomBarracks.size.width,
+                y: randomBarracks.position.y + randomBarracks.size.height
+              };
+              
+              // Use the produceUnit method from GameContext
+              window.dispatchEvent(new CustomEvent('enemy-deploy-unit', {
+                detail: {
+                  barrackId: randomBarracks.id,
+                  unitType: randomUnitType,
+                  targetPosition: attackPosition
+                }
+              }));
+              
+              toast.error(`Enemy ${randomUnitType} deployed from barracks!`);
+              
+              // Reset visual indication
+              setTimeout(() => {
+                setEnemyDeploying(false);
+              }, 3000);
+            }, 1000);
+          }
+        }
+      }, 30000); // Deploy every 30 seconds
+    };
+    
+    startEnemyDeployment();
+    
+    return () => {
+      if (deploymentTimer) {
+        clearInterval(deploymentTimer);
+      }
+    };
+  }, [isGameStarted, gameState]);
   
   const handleCellClick = (position: { x: number; y: number }) => {
     if (!gameState) return;
@@ -151,6 +229,7 @@ const GameContent = () => {
               onBuildingSelect={handleBuildingSelect}
               onActionSelect={handleActionSelect}
               onCancelAction={cancelAction}
+              enemyDeploying={enemyDeploying}
             />
           </div>
           <div className="h-80 border-t border-game-neutral">

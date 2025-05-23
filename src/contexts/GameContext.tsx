@@ -1,6 +1,5 @@
-
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { GameState, Position, Unit, Building, FactionType, GameCell, BuildingType } from '@/types/game';
+import { GameState, Position, Unit, Building, FactionType, GameCell, BuildingType, UnitType } from '@/types/game';
 import { generateInitialGameState } from '@/utils/gameUtils';
 import { toast } from 'sonner';
 import { v4 as uuidv4 } from 'uuid';
@@ -23,7 +22,7 @@ interface GameContextType {
   moveUnit: (unitId: string, position: Position) => void;
   attack: (unitId: string, targetId: string) => void;
   buildStructure: (type: string, position: Position) => void;
-  produceUnit: (buildingId: string, unitType: string) => void;
+  produceUnit: (buildingId: string, unitType: string, targetPosition?: Position) => void;
   harvestResource: (unitId: string, position: Position) => void;
   currentFaction: FactionType | null;
   removeHarvestEffect: (id: string) => void;
@@ -397,14 +396,116 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const produceUnit = (buildingId: string, unitType: string) => {
-    // Implement unit production logic
-    console.log(`Building ${buildingId} produces ${unitType}`);
-    toast.info(`Started production of ${unitType}`);
+  // Enhanced produceUnit function to create units and deploy them
+  const produceUnit = (buildingId: string, unitType: string, targetPosition?: Position) => {
+    if (!gameState) return;
+    
+    // Find the building that will produce the unit
+    const building = gameState.buildings.find(b => b.id === buildingId);
+    if (!building) {
+      console.error('Building not found:', buildingId);
+      return;
+    }
+    
+    // Determine faction based on building
+    const faction = building.faction;
+    
+    // Calculate the spawn position (next to the building)
+    const spawnPosition = {
+      x: building.position.x + building.size.width / 2,
+      y: building.position.y + building.size.height + 0.5, // Place unit below building
+    };
+    
+    // Create new unit based on type
+    const newUnit: Unit = {
+      id: uuidv4(),
+      type: unitType as UnitType,
+      position: spawnPosition,
+      faction: faction,
+      health: getUnitHealth(unitType as UnitType),
+      maxHealth: getUnitHealth(unitType as UnitType),
+      attack: getUnitAttack(unitType as UnitType),
+      defense: getUnitDefense(unitType as UnitType),
+      range: getUnitRange(unitType as UnitType),
+      movementPoints: getUnitMovement(unitType as UnitType),
+      selected: false,
+      moving: false,
+      attacking: false,
+    };
+    
+    // Add the unit to the game state
+    setGameState(prev => {
+      if (!prev) return null;
+      
+      // Update visibility based on the new unit
+      const updatedGrid = updateVisibility(prev.grid, newUnit.position, 3);
+      
+      return {
+        ...prev,
+        units: [...prev.units, newUnit],
+        grid: updatedGrid,
+      };
+    });
+    
+    toast.info(`${faction === 'alpha' ? 'Your' : 'Enemy'} ${unitType} has been produced!`);
+    
+    // If target position is provided, move the unit there after a short delay
+    if (targetPosition) {
+      setTimeout(() => {
+        moveUnit(newUnit.id, targetPosition);
+      }, 1500);
+    }
   };
-
-  const removeHarvestEffect = (id: string) => {
-    setHarvestEffects(prev => prev.filter(effect => effect.id !== id));
+  
+  // Helper functions to get unit properties
+  const getUnitHealth = (unitType: UnitType): number => {
+    switch (unitType) {
+      case 'worker': return 50;
+      case 'soldier': return 100;
+      case 'tank': return 200;
+      case 'aircraft': return 80;
+      default: return 100;
+    }
+  };
+  
+  const getUnitAttack = (unitType: UnitType): number => {
+    switch (unitType) {
+      case 'worker': return 5;
+      case 'soldier': return 15;
+      case 'tank': return 30;
+      case 'aircraft': return 20;
+      default: return 10;
+    }
+  };
+  
+  const getUnitDefense = (unitType: UnitType): number => {
+    switch (unitType) {
+      case 'worker': return 0;
+      case 'soldier': return 5;
+      case 'tank': return 15;
+      case 'aircraft': return 2;
+      default: return 5;
+    }
+  };
+  
+  const getUnitRange = (unitType: UnitType): number => {
+    switch (unitType) {
+      case 'worker': return 1;
+      case 'soldier': return 1;
+      case 'tank': return 3;
+      case 'aircraft': return 4;
+      default: return 1;
+    }
+  };
+  
+  const getUnitMovement = (unitType: UnitType): number => {
+    switch (unitType) {
+      case 'worker': return 2;
+      case 'soldier': return 2;
+      case 'tank': return 3;
+      case 'aircraft': return 4;
+      default: return 2;
+    }
   };
 
   const harvestResource = (unitId: string, position: Position) => {
@@ -530,6 +631,20 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       })
     );
   };
+
+  // Listen for enemy unit deployment events
+  useEffect(() => {
+    const handleEnemyDeploy = (event: CustomEvent) => {
+      const { barrackId, unitType, targetPosition } = event.detail;
+      produceUnit(barrackId, unitType, targetPosition);
+    };
+
+    window.addEventListener('enemy-deploy-unit', handleEnemyDeploy as EventListener);
+    
+    return () => {
+      window.removeEventListener('enemy-deploy-unit', handleEnemyDeploy as EventListener);
+    };
+  }, [gameState]);
 
   return (
     <GameContext.Provider value={{
