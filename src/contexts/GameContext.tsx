@@ -37,6 +37,10 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
   const [currentFaction, setCurrentFaction] = useState<FactionType | null>(null);
   const [harvestEffects, setHarvestEffects] = useState<HarvestEffect[]>([]);
 
+  const removeHarvestEffect = (id: string) => {
+    setHarvestEffects(effects => effects.filter(effect => effect.id !== id));
+  };
+
   const initGame = (players: number) => {
     const initialState = generateInitialGameState(players);
     setGameState(initialState);
