@@ -15,6 +15,8 @@ interface GameControlsProps {
   onBuildingSelect: (buildingType: string) => void;
   onActionSelect: (action: string) => void;
   onCancelAction: () => void;
+  // Accepted from the existing caller; no control behavior depends on it.
+  enemyDeploying?: boolean;
 }
 
 const GameControls: React.FC<GameControlsProps> = ({ 
