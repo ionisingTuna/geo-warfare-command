@@ -189,7 +189,7 @@ const GameContent = () => {
   return (
     <div className="w-full h-screen bg-game-dark overflow-hidden flex flex-col">
       <header className="p-4 bg-game-dark-charcoal border-b border-game-neutral flex justify-between items-center">
-        <h1 className="text-xl font-bold text-game-accent">TACTICAL CONTROL</h1>
+        <h1 className="text-xl font-bold text-game-accent">Geofare</h1>
         <div className="flex gap-4 items-center">
           <ZoomControls 
             zoom={zoom} 
