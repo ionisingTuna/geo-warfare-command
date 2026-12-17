@@ -8,7 +8,7 @@ const GameChat: React.FC = () => {
   const [messages, setMessages] = useState<{sender: string; text: string; timestamp: Date}[]>([
     {
       sender: 'System',
-      text: 'Welcome to Tactical Control!',
+      text: 'Welcome to Geofare!',
       timestamp: new Date()
     },
     {

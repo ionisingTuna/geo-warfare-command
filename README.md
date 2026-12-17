@@ -1,6 +1,6 @@
-# Tactical Control
+# Geofare
 
-Tactical Control is a single-player, real-time strategy game in the browser. Command units, gather minerals, and build a base against a computer opponent. Geo Warfare Command is the repository name; the factions and board are fictional.
+Geofare is a single-player, real-time strategy game in the browser. Command units, gather minerals, and build a base against a computer opponent. The factions and board are fictional.
 
 ## Play
 
