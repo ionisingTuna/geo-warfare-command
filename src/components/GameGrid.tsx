@@ -28,98 +28,89 @@ const GameGrid: React.FC<GameGridProps> = ({
 }) => {
   const { gameState, selectedUnits, attack, harvestEffects, removeHarvestEffect, buildStructure } = useGame();
   const containerRef = useRef<HTMLDivElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState<{ x: number, y: number } | null>(null);
-  const [draggedBuilding, setDraggedBuilding] = useState<string | null>(null);
   const [dragOverPosition, setDragOverPosition] = useState<Position | null>(null);
+
+  // Add event listeners to handle pan even when mouse goes out of bounds
+  useEffect(() => {
+    const handleGlobalMouseUp = () => {
+      setDragStart(null);
+      setTimeout(() => setIsDragging(false), 50);
+    };
+    
+    window.addEventListener('mouseup', handleGlobalMouseUp);
+    return () => {
+      window.removeEventListener('mouseup', handleGlobalMouseUp);
+    };
+  }, []);
 
   if (!gameState) {
     return null;
   }
 
-  const { units, buildings } = gameState;
+  const { units, buildings, grid } = gameState;
+
+  const getTileAtPoint = (clientX: number, clientY: number): Position | null => {
+    // The board's rendered bounds already include the camera's pan and zoom.
+    const rect = boardRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0 ||
+        clientX < rect.left || clientX >= rect.right ||
+        clientY < rect.top || clientY >= rect.bottom) {
+      return null;
+    }
+
+    const y = Math.floor((clientY - rect.top) / rect.height * grid.length);
+    const row = grid[y];
+    if (!row?.length) return null;
+    const x = Math.floor((clientX - rect.left) / rect.width * row.length);
+    return row[x] ? { x, y } : null;
+  };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    
-    if (e.dataTransfer.types.includes('building')) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      
-      // Calculate grid position based on mouse position, accounting for zoom and pan
-      const x = ((e.clientX - rect.left) / zoom - panPosition.x / zoom) / (rect.width / zoom) * 30;
-      const y = ((e.clientY - rect.top) / zoom - panPosition.y / zoom) / (rect.height / zoom) * 30;
-      
-      setDragOverPosition({ x: Math.floor(x), y: Math.floor(y) });
+    if (!e.dataTransfer.types.includes('building')) return;
+
+    const position = getTileAtPoint(e.clientX, e.clientY);
+    setDragOverPosition(position);
+    if (position) {
+      e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
     }
   };
 
-  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    if (e.dataTransfer.types.includes('building')) {
-      setDraggedBuilding(e.dataTransfer.getData('building'));
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
+      setDragOverPosition(null);
     }
-  };
-
-  const handleDragLeave = () => {
-    setDragOverPosition(null);
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    
+    setDragOverPosition(null);
     const buildingType = e.dataTransfer.getData('building');
     if (!buildingType) return;
-    
-    const rect = e.currentTarget.getBoundingClientRect();
-    
-    // Calculate grid position based on drop position, accounting for zoom and pan
-    const x = ((e.clientX - rect.left) / zoom - panPosition.x / zoom) / (rect.width / zoom) * 30;
-    const y = ((e.clientY - rect.top) / zoom - panPosition.y / zoom) / (rect.height / zoom) * 30;
-    
-    // Place building at the grid position
-    buildStructure(buildingType, { x: Math.floor(x), y: Math.floor(y) });
-    
-    // Reset states
-    setDraggedBuilding(null);
-    setDragOverPosition(null);
+
+    e.preventDefault();
+    const position = getTileAtPoint(e.clientX, e.clientY);
+    if (position) buildStructure(buildingType, position);
   };
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    // If we just finished dragging, don't register this as a click
     if (isDragging) return;
 
-    if (!gameState) return;
-    
-    const rect = e.currentTarget.getBoundingClientRect();
-    
-    // Adjust for zoom and pan to get the true game grid coordinates
-    const x = ((e.clientX - rect.left) / zoom - panPosition.x / zoom) / (rect.width / zoom) * 30;
-    const y = ((e.clientY - rect.top) / zoom - panPosition.y / zoom) / (rect.height / zoom) * 30;
-    
-    // Check if there's a unit at this position
-    const unitAtPosition = units.find(
-      unit => {
-        const unitX = Math.floor(unit.position.x);
-        const unitY = Math.floor(unit.position.y);
-        return Math.abs(unitX - x) < 0.5 && Math.abs(unitY - y) < 0.5;
-      }
+    const position = getTileAtPoint(e.clientX, e.clientY);
+    if (!position) return;
+
+    const unitAtPosition = units.find(unit =>
+      Math.floor(unit.position.x) === position.x && Math.floor(unit.position.y) === position.y
     );
-    
-    // Check if a unit is selected
-    const hasSelectedUnit = selectedUnits.length > 0;
-    
-    // If there's a unit at the clicked position and a unit is already selected
-    if (unitAtPosition && hasSelectedUnit) {
-      // If units are from different factions, initiate attack
-      if (unitAtPosition.faction !== selectedUnits[0].faction) {
-        attack(selectedUnits[0].id, unitAtPosition.id);
-        return;
-      }
+    const selectedUnit = selectedUnits[0];
+    if (unitAtPosition && selectedUnit && unitAtPosition.faction !== selectedUnit.faction) {
+      attack(selectedUnit.id, unitAtPosition.id);
+      return;
     }
-    
-    // Forward the click to the parent handler for default behavior
-    onCellClick({ x, y });
+
+    onCellClick(position);
   };
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -184,19 +175,6 @@ const GameGrid: React.FC<GameGridProps> = ({
     }
   };
 
-  // Add event listeners to handle pan even when mouse goes out of bounds
-  useEffect(() => {
-    const handleGlobalMouseUp = () => {
-      setDragStart(null);
-      setTimeout(() => setIsDragging(false), 50);
-    };
-    
-    window.addEventListener('mouseup', handleGlobalMouseUp);
-    return () => {
-      window.removeEventListener('mouseup', handleGlobalMouseUp);
-    };
-  }, []);
-
   return (
     <div 
       ref={containerRef}
@@ -207,11 +185,11 @@ const GameGrid: React.FC<GameGridProps> = ({
       onMouseUp={handleMouseUp}
       onWheel={handleWheel}
       onDragOver={handleDragOver}
-      onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
       <div 
+        ref={boardRef}
         className="absolute w-full h-full"
         style={{ 
           transform: `scale(${zoom})`,
@@ -222,38 +200,21 @@ const GameGrid: React.FC<GameGridProps> = ({
       >
         {/* Visual terrain background */}
         <div className="w-full h-full grid grid-cols-30 grid-rows-30">
-          {gameState.grid.map((row, y) => 
+          {grid.map((row, y) =>
             row.map((cell, x) => (
-              <GameTerrain 
-                key={`${x}-${y}`} 
-                cell={cell} 
-                className={`${
-                  !cell.visible && !cell.explored ? 'fog-of-war' : 
-                  !cell.visible && cell.explored ? 'semi-fog' : ''
-                } ${
-                  dragOverPosition && 
-                  x === dragOverPosition.x && 
-                  y === dragOverPosition.y ? 
-                  'outline outline-2 outline-game-accent' : ''
+              <div
+                key={`${x}-${y}`}
+                className={`relative ${
+                  dragOverPosition?.x === x && dragOverPosition.y === y
+                    ? 'z-10 outline outline-2 -outline-offset-2 outline-game-accent'
+                    : ''
                 }`}
-              />
+              >
+                <GameTerrain cell={cell} />
+              </div>
             ))
           )}
         </div>
-
-        {/* Drag preview overlay */}
-        {draggedBuilding && dragOverPosition && (
-          <div 
-            className="absolute border-2 border-game-accent bg-game-accent bg-opacity-30 pointer-events-none"
-            style={{
-              left: `${dragOverPosition.x * 100 / 30}%`, 
-              top: `${dragOverPosition.y * 100 / 30}%`,
-              width: `${(draggedBuilding === 'Headquarters' ? 3 : draggedBuilding === 'Tower' ? 1 : 2) * 100 / 30}%`,
-              height: `${(draggedBuilding === 'Headquarters' ? 3 : 2) * 100 / 30}%`,
-              zIndex: 20
-            }}
-          />
-        )}
 
         {/* Buildings with absolute positioning */}
         {buildings.map(building => {
