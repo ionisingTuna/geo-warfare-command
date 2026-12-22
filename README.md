@@ -2,6 +2,8 @@
 
 Geofare is a single-player, real-time strategy game in the browser. Command units, gather minerals, and build a base against a computer opponent. The factions and board are fictional.
 
+![Screenshot](docs/screenshot.png)
+
 ## Play
 
 1. Choose **Start a game** on the welcome screen.
@@ -11,7 +13,7 @@ Geofare is a single-player, real-time strategy game in the browser. Command unit
 
 ## Run locally
 
-You need Git, Node.js, npm, and access to this private repository.
+You need Git, Node.js, npm, and Git.
 
 ```sh
 git clone https://github.com/ionisingTuna/geo-warfare-command.git
@@ -36,4 +38,6 @@ The app uses React, TypeScript, Vite, Tailwind CSS, and shadcn/ui.
 - [`src/contexts/GameContext.tsx`](src/contexts/GameContext.tsx) manages the match state and game actions.
 - [`src/components/`](src/components/) contains the welcome screen, board, minimap, and control panels.
 
-[Open the project in Lovable](https://lovable.dev/projects/16f618c7-9db3-4b11-8fa8-277d1ee57f27) if you have access to edit it there.
+## Licence
+
+MIT. See [LICENSE](LICENSE).
