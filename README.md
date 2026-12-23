@@ -41,3 +41,26 @@ The app uses React, TypeScript, Vite, Tailwind CSS, and shadcn/ui.
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+
+## Code architecture
+
+```mermaid
+flowchart TD
+    Router["App.tsx: React Router"] --> Screen["Index: game screen"]
+    Screen --> Board["GameGrid and zoom controls"]
+    Screen --> Setup["WelcomeScreen and GameControls"]
+    Screen --> Chat["GameChat UI"]
+    Board <--> State["In-browser game state and rules"]
+    Setup --> State
+```
+
+## Local setup
+
+```mermaid
+flowchart TD
+    Repo["Clone with Node.js and npm installed"] --> Install["npm ci"]
+    Install --> Dev["npm run dev"]
+    Dev --> Browser["Open localhost:8080 and start a test game"]
+    Install --> Checks["Optional: npm run lint and npm run build"]
+```
