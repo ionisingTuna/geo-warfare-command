@@ -2,6 +2,8 @@
 
 Geofare is a single-player, real-time strategy game in the browser. Command units, gather minerals, and build a base against a computer opponent. The factions and board are fictional.
 
+[Watch the 8 second promo](promo/promo.mp4)
+
 ![Screenshot](docs/screenshot.png)
 
 ## Play
