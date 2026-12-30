@@ -70,3 +70,18 @@ flowchart TD
     Dev --> Browser["Open localhost:8080 and start a test game"]
     Install --> Checks["Optional: npm run lint and npm run build"]
 ```
+
+## Optional error monitoring
+
+Monitoring is off by default and runs only on HTTPS production builds.
+For a deployment where crash reporting is authorized, set
+`VITE_GEO_WARFARE_COMMAND_SENTRY_ENABLED=true` and `VITE_GEO_WARFARE_COMMAND_SENTRY_DSN` to this app's
+Sentry project DSN before building. Optionally set
+`VITE_GEO_WARFARE_COMMAND_SENTRY_ENVIRONMENT` to a deployment label such as `staging`.
+Leave the flag unset for local or unapproved deployments.
+
+The SDK sends standard exception types and first-party bundle positions only.
+It does not send raw error messages, URLs with query strings, user information,
+requests, breadcrumbs, logs, performance traces, or recordings.
+
+Run the payload checks with `node --test src/sentry-monitoring.test.mjs`.
